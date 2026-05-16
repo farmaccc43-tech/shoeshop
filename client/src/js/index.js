@@ -1,86 +1,47 @@
-import { getProductsList } from "./get-products.js";
-import { db } from "./firebase-config.js";
+import { getProductsList } from './get-products.js';
 
-import {
-  collection,
-  getDocs
-} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+document.addEventListener('DOMContentLoaded', async () => {
 
-document.addEventListener("DOMContentLoaded", async () => {
+    const productsContainer = document.querySelector('.product-list');
 
-  const productsContainer = document.querySelector(".product-list");
-  const searchInput = document.querySelector("#searchInput");
+    // load sản phẩm
+    await getProductsList(100, productsContainer);
 
-  // lấy toàn bộ sản phẩm
-  const snapshot = await getDocs(collection(db, "products"));
+    // tìm kiếm
+    const searchInput = document.querySelector('#searchInput');
 
-  let products = [];
+    // kiểm tra nếu tồn tại input
+    if (!searchInput) {
+        console.error('Không tìm thấy ô tìm kiếm');
+        return;
+    }
 
-  snapshot.forEach((doc) => {
-    products.push({
-      id: doc.id,
-      ...doc.data()
+    searchInput.addEventListener('input', () => {
+
+        const keyword = searchInput.value
+            .trim()
+            .toLowerCase();
+
+        // lấy toàn bộ sản phẩm
+        const products = productsContainer.querySelectorAll('.product-item');
+
+        products.forEach(product => {
+
+            // lấy tên sản phẩm
+            const productName = product
+                .querySelector('h5')
+                ?.textContent
+                .toLowerCase() || '';
+
+            // kiểm tra tên sản phẩm
+            if (productName.includes(keyword)) {
+                product.style.display = 'block';
+            } else {
+                product.style.display = 'none';
+            }
+
+        });
+
     });
-  });
-
-  // hàm hiển thị sản phẩm
-  function renderProducts(productList) {
-
-    let html = "";
-
-    productList.forEach((product) => {
-
-      const formattedPrice = new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-      }).format(product.price);
-
-      html += `
-        <div class="product-item col-md-3 col-6">
-          <div class="content p-2">
-            <img src="${product.imageUrl}" 
-                 alt="${product.name}" 
-                 class="img-fluid rounded">
-
-            <div class="text p-2">
-              <div class="d-flex justify-content-between flex-column align-items-center">
-                <h5 class="mb-2 text-uppercase">
-                  ${product.name}
-                </h5>
-
-                <p class="mb-3">
-                  Giá :
-                  <span class="fs-6 fw-semibold text-danger">
-                    ${formattedPrice}
-                  </span>
-                </p>
-              </div>
-
-              <button type="button" class="btn btn-primary mt-2 w-100">
-                Mua ngay
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    });
-
-    productsContainer.innerHTML = html;
-  }
-
-  // hiển thị ban đầu
-  renderProducts(products);
-
-  // tìm kiếm realtime
-  searchInput.addEventListener("keyup", () => {
-
-    const keyword = searchInput.value.toLowerCase();
-
-    const filteredProducts = products.filter((product) =>
-      product.name.toLowerCase().includes(keyword)
-    );
-
-    renderProducts(filteredProducts);
-  });
 
 });
